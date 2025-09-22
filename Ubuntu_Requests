@@ -1,0 +1,92 @@
+"""
+Ubuntu-Inspired Image Fetcher
+Author: [Your Name]
+Date: 2025-09-22
+
+Description:
+------------
+This script downloads an image from a user-provided URL, saves it inside
+a 'Fetched_Images' directory, and handles errors gracefully.
+
+Requirements:
+-------------
+- Python 3.7+
+- requests library (install with: pip install requests)
+"""
+
+import os
+import requests
+from urllib.parse import urlparse
+from datetime import datetime
+
+
+def create_directory(directory_name="Fetched_Images"):
+    """
+    Create a directory if it doesn't already exist.
+    """
+    os.makedirs(directory_name, exist_ok=True)
+    return directory_name
+
+
+def extract_filename(url):
+    """
+    Extract filename from a given URL.
+    If no filename is found, generate one using a timestamp.
+    """
+    parsed = urlparse(url)
+    filename = os.path.basename(parsed.path)
+
+    if not filename or "." not in filename:
+        # Default to a timestamped JPG if no valid filename in URL
+        filename = f"image_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
+
+    return filename
+
+
+def download_image(url, save_directory="Fetched_Images"):
+    """
+    Download an image from the provided URL and save it to the specified directory.
+    Handles errors gracefully.
+    """
+    try:
+        response = requests.get(url, stream=True, timeout=10)
+        response.raise_for_status()  # Raise exception for HTTP errors
+
+        filename = extract_filename(url)
+        save_path = os.path.join(save_directory, filename)
+
+        with open(save_path, "wb") as file:
+            for chunk in response.iter_content(chunk_size=8192):
+                if chunk:
+                    file.write(chunk)
+
+        print(f"✅ Success! Image saved at: {save_path}")
+
+    except requests.exceptions.MissingSchema:
+        print("❌ Invalid URL format. Please include http:// or https://")
+    except requests.exceptions.Timeout:
+        print("❌ The request timed out. Please try again later.")
+    except requests.exceptions.HTTPError as e:
+        print(f"❌ HTTP error: {e}")
+    except requests.exceptions.RequestException as e:
+        print(f"❌ Network error: {e}")
+    except Exception as e:
+        print(f"❌ Unexpected error: {e}")
+
+
+def main():
+    """
+    Main program loop:
+    - Prompt user for URL
+    - Create directory if needed
+    - Download the image
+    """
+    print("🌍 Ubuntu-Inspired Image Fetcher")
+    url = input("Enter the image URL: ").strip()
+
+    save_dir = create_directory()
+    download_image(url, save_dir)
+
+
+if __name__ == "__main__":
+    main()
